@@ -29,6 +29,7 @@ creds.js
 *.tsv.gz
 *.xlsx
 *.zip
+*.bin
 
 
 # Mac/OSX
