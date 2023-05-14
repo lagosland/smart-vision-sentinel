@@ -5,6 +5,7 @@ from azure.cognitiveservices.vision.customvision.training import CustomVisionTra
 from azure.cognitiveservices.vision.customvision.training.models import CustomVisionErrorException
 from msrest.authentication import ApiKeyCredentials
 
+# Action item: overlay bounding boxes on the image bofore storing into the blob.
 
 ENDPOINT = "https://southcentralus.api.cognitive.microsoft.com"
 prediction_key = "26a33723860043d2be8d686388177f57"

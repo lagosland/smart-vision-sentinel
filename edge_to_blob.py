@@ -70,6 +70,57 @@ class VideoCaptureToBlob:
         cap.release()
         print('Released stream')
 
+    def capture_and_predict(self):
+        if self.source is not None:
+            if self.source == 'usb':
+                cap = cv2.VideoCapture(0)
+            else:
+                cap = cv2.VideoCapture(self.source)
+        else:
+            print("Please set the valuse of SOURCE variable in .env file")
+            return
+
+        ret = True
+        i = 0
+        print('Created stream')
+        if(self.manual_mode == 1):
+            print('Press SPACE to capture or ESC to quit')
+        
+        while ret:
+            ret, frame = cap.read()
+            if(frame is None):
+                print("Unable to capture frame from source :" + self.source)
+                print("Please check correct SOURCE variable is set in .env file")
+                break   
+
+            if(self.manual_mode == 1):
+                window_name = "Press SPACE to capture or ESC to quit"
+                cv2.namedWindow(window_name,cv2.WINDOW_AUTOSIZE)
+                cv2.imshow(window_name, frame)
+                
+                k = cv2.waitKey(1)
+                if k%256 == 27:
+                    # ESC pressed
+                    print("Escape hit, closing...")
+                    cv2.destroyAllWindows()
+                    break
+                   
+                elif k%256 == 32:
+                    # SPACE pressed
+                    i+=1
+                    result = self.predict_frame(frame, i)
+            else:    
+                ret, frame = cap.read()
+                i+=1
+                result = self.predict_frame(frame, i)
+                time.sleep(self.time_delay)
+        # Mahesh: step 1: if result contains box and probablity > 90% and then store the image.
+        # Michalis: Send an sms code (look for python); find a function that sends sms (input number and send sms)
+        # Mahesh: Get the url of the storage location to see the image.
+        
+        cap.release()
+        print('Released stream')
+
     def upload_frame(self, frame, i):
         print("frame capture function returned :: " +  str(frame is not None) + " storing to container :: " + self.container_name)
         image_jpg = cv2.imencode('.jpg',frame)[1].tobytes()
