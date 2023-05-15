@@ -1,3 +1,5 @@
+import cv2
+import numpy as np
 import os
 import uuid
 from azure.cognitiveservices.vision.customvision.prediction import CustomVisionPredictionClient
@@ -29,9 +31,34 @@ class CustomVisionClient:
             print("No published iteration found. Please publish an iteration in the Custom Vision portal.")
             exit(1)
 
+    def draw_bounding_boxes(self, image_path, results, probability_threshold=0.8):
+        image = cv2.imread(image_path)
+        image_height, image_width, _ = image.shape
+
+        for prediction in results.predictions:
+            if prediction.probability >= probability_threshold:
+                left = int(prediction.bounding_box.left * image_width)
+                top = int(prediction.bounding_box.top * image_height)
+                width = int(prediction.bounding_box.width * image_width)
+                height = int(prediction.bounding_box.height * image_height)
+
+                start_point = (left, top)
+                end_point = (left + width, top + height)
+
+                color = (255, 0, 0) # RGB color for bounding box. Here, it is red.
+                thickness = 2
+
+                image = cv2.rectangle(image, start_point, end_point, color, thickness)
+
+        cv2.imshow('Image with bounding boxes', image)
+        cv2.waitKey(0)
+        cv2.destroyAllWindows()
+
     def predict_from_image(self, image_path, probability_threshold=0.8):
         with open(image_path, mode="rb") as test_data:
             results = self.predictor.detect_image(self.project_id, self.publish_iteration_name, test_data)
+
+        self.draw_bounding_boxes(image_path, results, probability_threshold)
 
         for prediction in results.predictions:
             if prediction.probability >= probability_threshold:
