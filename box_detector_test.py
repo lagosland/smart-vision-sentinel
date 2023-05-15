@@ -3,46 +3,58 @@ import uuid
 from azure.cognitiveservices.vision.customvision.prediction import CustomVisionPredictionClient
 from azure.cognitiveservices.vision.customvision.training import CustomVisionTrainingClient
 from azure.cognitiveservices.vision.customvision.training.models import CustomVisionErrorException
+from dotenv import load_dotenv
 from msrest.authentication import ApiKeyCredentials
 
-# Action item: overlay bounding boxes on the image bofore storing into the blob.
+class CustomVisionClient:
+    def __init__(self, endpoint, prediction_key, training_key, project_id, base_image_location):
+        self.endpoint = endpoint
+        self.project_id = project_id
+        self.base_image_location = base_image_location
 
-ENDPOINT = "https://southcentralus.api.cognitive.microsoft.com"
-prediction_key = "26a33723860043d2be8d686388177f57"
-training_key = "26a33723860043d2be8d686388177f57"
+        self.prediction_credentials = ApiKeyCredentials(in_headers={"Prediction-key": prediction_key})
+        self.predictor = CustomVisionPredictionClient(self.endpoint, self.prediction_credentials)
 
-prediction_credentials = ApiKeyCredentials(in_headers={"Prediction-key": prediction_key})
-predictor = CustomVisionPredictionClient(ENDPOINT, prediction_credentials)
+        self.training_credentials = ApiKeyCredentials(in_headers={"Training-key": training_key})
+        self.trainer = CustomVisionTrainingClient(self.endpoint, self.training_credentials)
 
-training_credentials = ApiKeyCredentials(in_headers={"Training-key": training_key})
-trainer = CustomVisionTrainingClient(ENDPOINT, training_credentials)
+        self.publish_iteration_name = self.get_published_iteration_name()
 
-project_id = "20253808-76da-4fa7-9646-5e3c59fd4e2f"
+    def get_published_iteration_name(self):
+        try:
+            iterations = self.trainer.get_iterations(self.project_id)
+            published_iteration = next(iteration for iteration in iterations if iteration.publish_name)
+            return published_iteration.publish_name
+        except StopIteration:
+            print("No published iteration found. Please publish an iteration in the Custom Vision portal.")
+            exit(1)
 
-# Get the project by project_id
-try:
-    iterations = trainer.get_iterations(project_id)
-    published_iteration = next(iteration for iteration in iterations if iteration.publish_name)
-    publish_iteration_name = published_iteration.publish_name
-except StopIteration:
-    print("No published iteration found. Please publish an iteration in the Custom Vision portal.")
-    exit(1)
+    def predict_from_image(self, image_path, probability_threshold=0.8):
+        with open(image_path, mode="rb") as test_data:
+            results = self.predictor.detect_image(self.project_id, self.publish_iteration_name, test_data)
 
-base_image_location = os.path.join(os.path.dirname(__file__), "Images")
+        for prediction in results.predictions:
+            if prediction.probability >= probability_threshold:
+                print("\t" + prediction.tag_name + 
+                      ": {0:.2f}% bbox.left = {1:.2f}, bbox.top = {2:.2f}, bbox.width = {3:.2f}, bbox.height = {4:.2f}".format(
+                          prediction.probability * 100, 
+                          prediction.bounding_box.left, 
+                          prediction.bounding_box.top, 
+                          prediction.bounding_box.width, 
+                          prediction.bounding_box.height))
 
-# Open the sample image and get back the prediction results.
-with open(os.path.join(base_image_location, "test", "box detector test 1.jpg"), mode="rb") as test_data:
-    results = predictor.detect_image(project_id, publish_iteration_name, test_data)
+if __name__ == "__main__":
+    load_dotenv()
+    ENDPOINT = os.getenv('ENDPOINT')
+    prediction_key = os.getenv('prediction_key')
+    training_key = os.getenv('training_key')
+    project_id = os.getenv('project_id')
 
-# Set the probability threshold (e.g., 0.8 for 80%)
-probability_threshold = 0.8
+    base_image_location = os.path.join(os.path.dirname(__file__), "Images")
+    image_path = os.path.join(base_image_location, "test", "box detector test 1.jpg")
 
-# Display the results.
-# The bounding box values are normalized, which means they are in the range of 0 to 1 relative to the image dimensions. 
-# To get the actual pixel coordinates, you can multiply these values by the width and height of the image, respectively.
-for prediction in results.predictions:
-    if prediction.probability >= probability_threshold:
-        print("\t" + prediction.tag_name + ": {0:.2f}% bbox.left = {1:.2f}, bbox.top = {2:.2f}, bbox.width = {3:.2f}, bbox.height = {4:.2f}".format(prediction.probability * 100, prediction.bounding_box.left, prediction.bounding_box.top, prediction.bounding_box.width, prediction.bounding_box.height))
+    client = CustomVisionClient(ENDPOINT, prediction_key, training_key, project_id, base_image_location)
+    client.predict_from_image(image_path, probability_threshold=0.8)
 
 
 # End of code. See code snippets below for different use cases.
