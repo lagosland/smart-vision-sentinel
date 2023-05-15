@@ -45,7 +45,7 @@ class CustomVisionClient:
                 start_point = (left, top)
                 end_point = (left + width, top + height)
 
-                color = (255, 0, 0) # RGB color for bounding box. Here, it is red.
+                color = (0, 0, 255) # OpenCV uses BGR color format, not RGB. Here, it is red.
                 thickness = 2
 
                 image = cv2.rectangle(image, start_point, end_point, color, thickness)
