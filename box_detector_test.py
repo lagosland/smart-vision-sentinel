@@ -1,7 +1,5 @@
 import cv2
-import numpy as np
 import os
-import uuid
 from azure.cognitiveservices.vision.customvision.prediction import CustomVisionPredictionClient
 from azure.cognitiveservices.vision.customvision.training import CustomVisionTrainingClient
 from azure.cognitiveservices.vision.customvision.training.models import CustomVisionErrorException
