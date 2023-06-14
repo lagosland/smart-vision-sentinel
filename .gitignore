@@ -176,3 +176,7 @@ dmypy.json
 
 # Cython debug symbols
 cython_debug/
+
+# Misc
+/sample_data/
+chromedriver
