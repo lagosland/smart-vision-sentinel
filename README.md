@@ -47,7 +47,7 @@ This project showcases a production-ready edge AI monitoring system designed to 
 ┌─────────────────────────────────┐
 │   NVIDIA Jetson Nano (Edge)     │
 │  ┌──────────────────────────┐   │
-│  │  edge_to_blob.py         │   │
+│  │  main.py                 │   │
 │  │  - Video Capture (OpenCV)│   │
 │  │  - AI Inference (Local)  │   │
 │  │  - Hash Comparison       │   │
@@ -135,10 +135,10 @@ If you want to train your own model:
 
 ```bash
 # Collect training images
-python scrape-boxes.py  # Downloads sample images
+python collect_training_data.py  # Downloads sample images
 
 # Train model using Azure portal or:
-python box_detector_endpoint.py
+python train_model.py
 ```
 
 Alternatively, use the pre-trained model by setting `PROJECT_ID` in `.env`.
@@ -147,11 +147,11 @@ Alternatively, use the pre-trained model by setting `PROJECT_ID` in `.env`.
 
 ```bash
 # Automatic mode (production)
-python edge_to_blob.py
+python main.py
 
 # Manual mode (testing - press SPACE to capture)
 # Set MANUAL_MODE=1 in .env first
-python edge_to_blob.py
+python main.py
 ```
 
 ---
@@ -160,31 +160,32 @@ python edge_to_blob.py
 
 ```
 smart-vision-sentinel/
-├── edge_to_blob.py              # Main application (production-ready)
-├── edge_to_blob_deprecated.py   # Legacy version
-├── box_detector_endpoint.py     # Azure Custom Vision training script
-├── box_detector_test.py         # Testing utilities
-├── alert.py                     # SMS notification module
-├── scrape-boxes.py              # Training data collection
-├── get_images_from_web.py       # Image scraping (Selenium)
-├── scrape_images_21.py          # Alternative scraper
-├── scrape_images_21_mahesh.py   # Alternative scraper variant
-├── rename_images.py             # Batch image renaming utility
+├── main.py                      # Main application (production-ready)
+├── train_model.py               # Azure Custom Vision model training
+├── test_inference.py            # Testing utilities
+├── sms_notifier.py              # SMS notification module
+├── collect_training_data.py     # Training data collection
 ├── requirements.txt             # Python dependencies
 ├── .env.example                 # Environment template
+├── LICENSE                      # MIT License
+├── README.md                    # This file
 ├── SETUP_INSTRUCTIONS.md        # Detailed setup guide
-└── README.md                    # This file
+├── PROJECT_AUDIT_RECOMMENDATIONS.md  # Code audit report
+│
+└── utils/                       # Utility scripts
+    └── batch_rename.py          # Batch image renaming utility
 ```
 
 ### Key Files Explained
 
 | File | Purpose |
 |------|---------|
-| `edge_to_blob.py` | **Main application** - Runs inference, detects boxes, sends alerts |
-| `box_detector_endpoint.py` | Azure Custom Vision model training script |
-| `alert.py` | Twilio SMS notification wrapper |
-| `box_detector_test.py` | Test inference on static images |
-| `scrape-*.py` | Utilities for collecting training images from Google |
+| `main.py` | **Main application** - Runs inference, detects boxes, sends alerts |
+| `train_model.py` | Azure Custom Vision model training script |
+| `sms_notifier.py` | Twilio SMS notification wrapper |
+| `test_inference.py` | Test inference on static images |
+| `collect_training_data.py` | Utility for collecting training images from Google |
+| `utils/batch_rename.py` | Batch image renaming utility |
 
 ---
 
@@ -246,7 +247,7 @@ See `.env.example` for complete configuration template.
    After=network.target
 
    [Service]
-   ExecStart=/usr/bin/python3 /home/user/smart-vision-sentinel/edge_to_blob.py
+   ExecStart=/usr/bin/python3 /home/user/smart-vision-sentinel/main.py
    WorkingDirectory=/home/user/smart-vision-sentinel
    StandardOutput=inherit
    StandardError=inherit
@@ -309,14 +310,14 @@ SMS sent successfully!
 
 ### Adjusting Detection Sensitivity
 
-In `edge_to_blob.py`, line 93:
+In `main.py`, line 93:
 ```python
 probability_threshold = 0.5  # Increase for fewer false positives (0.0-1.0)
 ```
 
 ### Changing Alert Frequency
 
-In `edge_to_blob.py`, line 30:
+In `main.py`, line 30:
 ```python
 self.threshold_difference = 10  # Hash difference threshold (higher = less sensitive)
 ```
@@ -337,7 +338,7 @@ self.threshold_difference = 10  # Hash difference threshold (higher = less sensi
 
 ```bash
 # Test with a single image
-python box_detector_test.py
+python test_inference.py
 
 # The script will:
 # 1. Load the image from Images/test/ directory
@@ -353,7 +354,7 @@ python box_detector_test.py
 MANUAL_MODE=1
 
 # Run and press SPACE to capture, ESC to quit
-python edge_to_blob.py
+python main.py
 ```
 
 ---
