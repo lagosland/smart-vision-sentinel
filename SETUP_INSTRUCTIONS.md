@@ -114,29 +114,29 @@ Open `CREDENTIALS_BACKUP.txt` and copy each value to the corresponding field in 
 
 #### Azure Custom Vision
 ```bash
-PREDICTION_KEY=26a33723860043d2be8d686388177f57  # Copy from backup
-TRAINING_KEY=26a33723860043d2be8d686388177f57    # Copy from backup
-PROJECT_ID=20253808-76da-4fa7-9646-5e3c59fd4e2f  # Copy from backup
+PREDICTION_KEY=your_prediction_key_here  # Copy from your Azure portal
+TRAINING_KEY=your_training_key_here      # Copy from your Azure portal
+PROJECT_ID=your_project_id_here          # Copy from your Azure portal
 ```
 
 #### Azure Blob Storage
 ```bash
-ACCOUNT_NAME=mlcohort  # Copy from backup
-STORAGE_ACCOUNT_KEY=6t+WKtUU0+XIvnzUdn5PPR66KsMuilQMT00qrFT7TVN+k7UAjtWE2nVX1ifJfAojR47re74OoTKv+AStpe1eGA==  # Copy from backup
-CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=mlcohort;AccountKey=6t+WKtUU0+XIvnzUdn5PPR66KsMuilQMT00qrFT7TVN+k7UAjtWE2nVX1ifJfAojR47re74OoTKv+AStpe1eGA==;EndpointSuffix=core.windows.net"  # Copy from backup
+ACCOUNT_NAME=your_account_name           # Copy from your Azure portal
+STORAGE_ACCOUNT_KEY=your_storage_key     # Copy from your Azure portal
+CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=YOUR_ACCOUNT;AccountKey=YOUR_KEY;EndpointSuffix=core.windows.net"
 ```
 
 #### Twilio
 ```bash
-TWILIO_ACCOUNT_SID=AC0cdf2c66ba460ed8afe692505b0c97b1  # Copy from backup
-TWILIO_AUTH_TOKEN=6c0c6849c48a728e2774ccd3f8a6c1d8    # Copy from backup
-TWILIO_PHONE_NUMBER=+18449400463                     # Copy from backup
-TO_PHONE_NUMBER=+14152657850                         # Copy from backup
+TWILIO_ACCOUNT_SID=your_twilio_account_sid    # Copy from Twilio console
+TWILIO_AUTH_TOKEN=your_twilio_auth_token      # Copy from Twilio console
+TWILIO_PHONE_NUMBER=+1234567890               # Your Twilio phone number
+TO_PHONE_NUMBER=+1234567890                   # Your personal phone number
 ```
 
 #### Camera
 ```bash
-SOURCE=rtsp://lagosland:Lag0s123@192.168.68.62/live  # Copy from backup
+SOURCE=rtsp://username:password@camera_ip/live  # Your camera RTSP URL
 ```
 
 ---
