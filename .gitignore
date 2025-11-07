@@ -182,3 +182,4 @@ cython_debug/
 /sample_data/
 chromedriver
 PRIVATE_CREDENTIALS.md
+INTERVIEW_DEMO_SCRIPT.md
