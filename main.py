@@ -222,7 +222,7 @@ class VideoCaptureToBlob:
                         if self.prev_hash is None or self.hash_difference(image_hash, self.prev_hash) > self.threshold_difference:
                             self.prev_hash = image_hash
                             box_detected = True
-                            url = f'https://mlcohort.blob.core.windows.net/{self.container_name}/image{i}.jpg'
+                            url = f'https://{self.account_name}.blob.core.windows.net/{self.container_name}/image{i}.jpg'
 
                             self.upload_frame(frame, i, '_without_overlay')
 
