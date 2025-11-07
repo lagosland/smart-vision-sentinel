@@ -3,6 +3,7 @@ from azure.cognitiveservices.vision.customvision.training import CustomVisionTra
 from azure.cognitiveservices.vision.customvision.prediction import CustomVisionPredictionClient
 from azure.cognitiveservices.vision.customvision.training.models import ImageFileCreateBatch, ImageFileCreateEntry, Region
 from msrest.authentication import ApiKeyCredentials
+from dotenv import load_dotenv
 import os, time, uuid
 # </snippet_imports>
 
@@ -24,11 +25,20 @@ This sample looks for images in the following paths:
 '''
 
 # <snippet_creds>
-# Replace with valid values
-ENDPOINT = "https://southcentralus.api.cognitive.microsoft.com/"
-training_key = "3bf4a0e652a541d3a3e0532c5edcc109"
-prediction_key = "26a33723860043d2be8d686388177f57"
-prediction_resource_id = "/subscriptions/ec4d6a0b-b8b7-4310-91d5-fd9b6c22c35f/resourceGroups/Ml-AI-Cohort/providers/Microsoft.CognitiveServices/accounts/MLAI-cohort"
+# NOTE: This is a sample/training script from Azure's official documentation
+# In production, load these from environment variables using python-dotenv
+# NEVER commit real API keys to version control!
+
+# Replace with your own values from .env file
+import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+ENDPOINT = os.getenv('ENDPOINT', "https://southcentralus.api.cognitive.microsoft.com/")
+training_key = os.getenv('TRAINING_KEY', 'YOUR_TRAINING_KEY_HERE')
+prediction_key = os.getenv('PREDICTION_KEY', 'YOUR_PREDICTION_KEY_HERE')
+prediction_resource_id = os.getenv('PREDICTION_RESOURCE_ID', '/subscriptions/YOUR_SUBSCRIPTION/resourceGroups/YOUR_RESOURCE_GROUP/providers/Microsoft.CognitiveServices/accounts/YOUR_ACCOUNT')
 # </snippet_creds>
 
 # <snippet_auth>

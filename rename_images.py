@@ -2,7 +2,8 @@ import os
 import glob
 import re
 
-folder_path = "/Users/michalis.lagos/my-projects/box-detector/doorstep_boxes/Fullsize"
+# Update this path to your local directory
+folder_path = "./doorstep_boxes/Fullsize"
 pattern = re.compile(r'testset_bt_full_size_google_\d+\.(jpg|jpeg|png|gif)') # d{3} for exactly 3 digits
 custom_name = "testset_bt_full_size_midjourney"
 extensions = ('*.jpg', '*.jpeg', '*.png', '*.gif')
