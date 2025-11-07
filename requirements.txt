@@ -1,23 +1,25 @@
 # Azure Services
-azure-cognitiveservices-vision-customvision==3.1.0
+# Note: azure-common and msrest are deprecated but still required by some Azure SDK packages
+azure-cognitiveservices-vision-customvision==3.1.1
 azure-common==1.1.28
-azure-core==1.26.4
-azure-storage-blob==12.16.0
-azure-storage-queue==12.6.0
+azure-core==1.36.0
+azure-storage-blob==12.27.1
+azure-storage-queue==12.14.1
 
 # Computer Vision & Image Processing
-opencv-python==4.7.0.72
-ImageHash==4.3.1
-Pillow>=9.0.0
+opencv-python==4.12.0.88
+ImageHash==4.3.2
+Pillow==12.0.0
 
 # Web Scraping (for training data collection)
-selenium==4.9.1
-beautifulsoup4==4.12.2
-requests==2.31.0
+selenium==4.38.0
+beautifulsoup4==4.14.2
+requests==2.32.5
 
 # Utilities
-python-dotenv==1.0.0
-twilio==8.2.1
+python-dotenv==1.1.1
+twilio==9.8.5
 
 # REST API
+# Note: msrest is deprecated but still required by azure-cognitiveservices-vision-customvision
 msrest==0.7.1
