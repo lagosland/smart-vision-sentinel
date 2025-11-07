@@ -1,24 +1,23 @@
-# 📦 Smart Doorstep Package Detection System
+# 🎯 Smart Vision Sentinel
 
 [![Python](https://img.shields.io/badge/Python-3.7+-blue.svg)](https://www.python.org/downloads/)
 [![Azure](https://img.shields.io/badge/Azure-Custom%20Vision-0078D4.svg)](https://azure.microsoft.com/en-us/services/cognitive-services/custom-vision-service/)
 [![Edge AI](https://img.shields.io/badge/Edge%20AI-NVIDIA%20Jetson-76B900.svg)](https://developer.nvidia.com/embedded/jetson-nano-developer-kit)
 [![License](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
 
-> **An end-to-end AI-powered package detection system** that monitors your doorstep 24/7 and sends instant SMS alerts when packages arrive. Deployed on edge hardware (NVIDIA Jetson Nano) for real-time inference with minimal latency.
+> **An intelligent edge-deployed vision AI system** for real-time object detection and monitoring. Built with Azure Custom Vision and deployed on NVIDIA Jetson Nano, this system demonstrates end-to-end AI product development from model training to edge inference with smart alerting capabilities.
 
 ![System Architecture](https://via.placeholder.com/800x300.png?text=Package+Detection+System+Architecture)
 
 ---
 
-## 🎯 Problem Statement
+## 🎯 Project Overview
 
-Package theft and missed deliveries are significant pain points for homeowners. Existing solutions are either:
-- Expensive proprietary systems ($200+)
-- Generic motion detectors with high false-positive rates
-- Cloud-dependent with privacy concerns and latency issues
+This project showcases a production-ready edge AI monitoring system designed to solve real-world detection challenges. Originally built for doorstep package monitoring, the architecture is flexible and can be adapted for various computer vision use cases.
 
-**Solution**: A cost-effective edge AI system that specifically detects packages with high accuracy and sends immediate notifications.
+**Key Challenge Solved**: Traditional monitoring solutions are either expensive proprietary systems ($200+), cloud-dependent with latency issues, or generic motion detectors with high false-positive rates.
+
+**Solution**: A cost-effective edge AI system that runs custom-trained models locally on edge hardware, providing real-time detection with intelligent alerting and minimal false positives.
 
 ---
 
@@ -108,8 +107,8 @@ Package theft and missed deliveries are significant pain points for homeowners. 
 
 #### 1. Clone the Repository
 ```bash
-git clone https://github.com/yourusername/box-detector.git
-cd box-detector
+git clone https://github.com/yourusername/smart-vision-sentinel.git
+cd smart-vision-sentinel
 ```
 
 #### 2. Install Dependencies
@@ -160,7 +159,7 @@ python edge_to_blob.py
 ## 📁 Project Structure
 
 ```
-box-detector/
+smart-vision-sentinel/
 ├── edge_to_blob.py              # Main application (production-ready)
 ├── edge_to_blob_deprecated.py   # Legacy version
 ├── box_detector_endpoint.py     # Azure Custom Vision training script
@@ -173,6 +172,7 @@ box-detector/
 ├── rename_images.py             # Batch image renaming utility
 ├── requirements.txt             # Python dependencies
 ├── .env.example                 # Environment template
+├── SETUP_INSTRUCTIONS.md        # Detailed setup guide
 └── README.md                    # This file
 ```
 
@@ -237,17 +237,17 @@ See `.env.example` for complete configuration template.
 4. **Configure Auto-Start** (Optional)
    ```bash
    # Create systemd service
-   sudo nano /etc/systemd/system/box-detector.service
+   sudo nano /etc/systemd/system/smart-vision-sentinel.service
    ```
 
    ```ini
    [Unit]
-   Description=Box Detector Service
+   Description=Smart Vision Sentinel Service
    After=network.target
 
    [Service]
-   ExecStart=/usr/bin/python3 /home/user/box-detector/edge_to_blob.py
-   WorkingDirectory=/home/user/box-detector
+   ExecStart=/usr/bin/python3 /home/user/smart-vision-sentinel/edge_to_blob.py
+   WorkingDirectory=/home/user/smart-vision-sentinel
    StandardOutput=inherit
    StandardError=inherit
    Restart=always
@@ -258,8 +258,8 @@ See `.env.example` for complete configuration template.
    ```
 
    ```bash
-   sudo systemctl enable box-detector
-   sudo systemctl start box-detector
+   sudo systemctl enable smart-vision-sentinel
+   sudo systemctl start smart-vision-sentinel
    ```
 
 ### Performance Optimization
@@ -426,7 +426,7 @@ This project is licensed under the MIT License - see the [LICENSE](LICENSE) file
 - LinkedIn: [Your LinkedIn Profile]
 - Email: your.email@example.com
 
-**Project Link**: https://github.com/yourusername/box-detector
+**Project Link**: https://github.com/yourusername/smart-vision-sentinel
 
 ---
 
