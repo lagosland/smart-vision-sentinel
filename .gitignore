@@ -181,3 +181,4 @@ cython_debug/
 # Misc
 /sample_data/
 chromedriver
+PRIVATE_CREDENTIALS.md
