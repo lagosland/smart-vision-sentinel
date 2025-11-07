@@ -144,8 +144,9 @@ celerybeat.pid
 # SageMath parsed files
 *.sage.py
 
-# Environments
-#.env
+# Environments & Credentials
+.env
+CREDENTIALS_BACKUP.txt
 .venv
 env/
 venv/
