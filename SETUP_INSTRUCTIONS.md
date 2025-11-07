@@ -149,7 +149,7 @@ Good for testing the setup:
 
 ```bash
 # Set MANUAL_MODE=1 in .env first
-python edge_to_blob.py
+python main.py
 
 # Press SPACE to capture an image
 # Press ESC to quit
@@ -161,7 +161,7 @@ Runs continuously and detects boxes automatically:
 
 ```bash
 # Set MANUAL_MODE=0 in .env
-python edge_to_blob.py
+python main.py
 
 # The system will:
 # 1. Connect to your camera
@@ -179,7 +179,7 @@ To test if your Azure Custom Vision model works:
 
 ```bash
 # Test with a static image
-python box_detector_test.py
+python test_inference.py
 
 # This will:
 # 1. Load an image from Images/test/ directory
@@ -198,7 +198,7 @@ smart-vision-sentinel/
 ├── .env.example              ← Template (safe to commit)
 ├── CREDENTIALS_BACKUP.txt    ← Your backup (keep secure!)
 ├── SETUP_INSTRUCTIONS.md     ← This file
-├── edge_to_blob.py           ← Main application
+├── main.py                   ← Main application
 └── requirements.txt          ← Dependencies
 ```
 
@@ -252,7 +252,7 @@ cd /home/user/smart-vision-sentinel
 ls -la .env
 
 # Run the application
-python3 edge_to_blob.py
+python3 main.py
 ```
 
 ---
@@ -337,5 +337,5 @@ If you need to rotate credentials (recommended before going public):
 **Ready to run!** 🚀
 
 ```bash
-python edge_to_blob.py
+python main.py
 ```
