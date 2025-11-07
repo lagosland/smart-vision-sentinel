@@ -1,6 +1,6 @@
-# 🚀 Box Detector - Setup & Running Instructions
+# 🚀 Smart Vision Sentinel - Setup & Running Instructions
 
-This guide explains how to set up and run the box detector application with your real credentials.
+This guide explains how to set up and run the Smart Vision Sentinel application with your real credentials.
 
 ---
 
@@ -19,8 +19,8 @@ This guide explains how to set up and run the box detector application with your
 
 ```bash
 # If you haven't cloned yet
-git clone https://github.com/yourusername/box-detector.git
-cd box-detector
+git clone https://github.com/yourusername/smart-vision-sentinel.git
+cd smart-vision-sentinel
 ```
 
 ### Step 2: Install Dependencies
@@ -193,7 +193,7 @@ python box_detector_test.py
 ## 📍 File Locations
 
 ```
-box-detector/
+smart-vision-sentinel/
 ├── .env                      ← YOUR CREDENTIALS (local only, never commit!)
 ├── .env.example              ← Template (safe to commit)
 ├── CREDENTIALS_BACKUP.txt    ← Your backup (keep secure!)
@@ -240,13 +240,13 @@ If deploying to edge device:
 
 ```bash
 # On your computer, copy the .env file
-scp .env user@jetson-nano-ip:/home/user/box-detector/.env
+scp .env user@jetson-nano-ip:/home/user/smart-vision-sentinel/.env
 
 # SSH into Jetson Nano
 ssh user@jetson-nano-ip
 
 # Navigate to project
-cd /home/user/box-detector
+cd /home/user/smart-vision-sentinel
 
 # Verify .env exists
 ls -la .env
