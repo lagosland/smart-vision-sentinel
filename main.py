@@ -38,7 +38,42 @@ from msrest.authentication import ApiKeyCredentials
 from twilio.rest import Client
 
 class VideoCaptureToBlob:
+    """
+    Real-time video capture and AI inference system for edge deployment.
+
+    This class handles the complete pipeline for package detection:
+    - Video capture from RTSP/USB cameras
+    - AI inference using Azure Custom Vision
+    - Image deduplication using perceptual hashing
+    - SMS notifications via Twilio
+    - Image storage in Azure Blob Storage
+
+    Attributes:
+        account_name (str): Azure Storage account name
+        connection_string (str): Azure Storage connection string
+        source (str): Camera source ('usb' for USB camera or RTSP URL)
+        storage_account_key (str): Azure Storage account key
+        time_delay (int): Delay in seconds between captures (automatic mode)
+        manual_mode (int): 0 for automatic, 1 for manual (SPACE to capture)
+        blob_service_client (BlobServiceClient): Azure Blob Storage client
+        container_name (str): Name of the current blob container
+        queue_service (QueueServiceClient): Azure Queue Storage client
+        prev_hash (ImageHash): Previous image hash for deduplication
+        threshold_difference (int): Hash difference threshold (default: 10)
+    """
+
     def __init__(self, connection_string, source, time_delay, manual_mode, storage_account_key, account_name):
+        """
+        Initialize the video capture and Azure storage clients.
+
+        Args:
+            connection_string (str): Azure Storage connection string
+            source (str): Camera source - 'usb' for USB camera or RTSP URL
+            time_delay (int): Seconds to wait between captures (automatic mode)
+            manual_mode (int): 0 for automatic capture, 1 for manual (SPACE key)
+            storage_account_key (str): Azure Storage account key for SAS generation
+            account_name (str): Azure Storage account name for SAS URLs
+        """
         self.account_name = account_name
         self.connection_string = connection_string
         self.source = source
@@ -46,12 +81,21 @@ class VideoCaptureToBlob:
         self.time_delay = time_delay
         self.manual_mode = manual_mode
         self.blob_service_client = BlobServiceClient.from_connection_string(self.connection_string)
-        self.container_name = None 
+        self.container_name = None
         self.queue_service = None
-        self.prev_hash = None
-        self.threshold_difference = 10
+        self.prev_hash = None  # Stores previous image hash for deduplication
+        self.threshold_difference = 10  # Hash difference threshold (higher = less sensitive)
 
     def create_storage(self):
+        """
+        Create Azure Blob Storage container and queue for this session.
+
+        Creates a timestamped container and queue to store captured images
+        and messages. Sets container to public access for SAS URL sharing.
+
+        Container naming format: 'fromcamera' + YYYYMMDD-HHMMSS
+        Queue naming format: 'fromcamera' + YYYYMMDD-HHMMSS
+        """
         timestr = time.strftime("%Y%m%d-%H%M%S")
         self.container_name = 'fromcamera' + timestr
         self.blob_service_client.create_container(self.container_name)
@@ -61,15 +105,67 @@ class VideoCaptureToBlob:
         self.queue_service.create_queue('fromcamera' + timestr)
     
     def calculate_hash(self, frame):
-        # Convert the frame to an image and calculate the perceptual hash
+        """
+        Calculate perceptual hash of an image frame for deduplication.
+
+        Uses pHash algorithm to generate a hash that's robust to minor image
+        variations (brightness, compression) but changes significantly for
+        different content. This prevents sending duplicate alerts for the same box.
+
+        Args:
+            frame (numpy.ndarray): OpenCV image frame (BGR format)
+
+        Returns:
+            ImageHash: Perceptual hash of the image
+        """
         image = Image.fromarray(frame)
         return phash(image)
 
     def hash_difference(self, hash1, hash2):
-        # Calculate the difference between two hashes
+        """
+        Calculate Hamming distance between two perceptual hashes.
+
+        Args:
+            hash1 (ImageHash): First perceptual hash
+            hash2 (ImageHash): Second perceptual hash
+
+        Returns:
+            int: Hamming distance (number of different bits).
+                 Lower values indicate more similar images.
+                 Typical threshold: 10 (configurable via self.threshold_difference)
+        """
         return hash1 - hash2
 
     def capture_and_inference(self):
+        """
+        Main processing loop: captures video, runs AI inference, and sends alerts.
+
+        This method implements two modes of operation:
+
+        **Manual Mode (manual_mode=1)**:
+        - Displays live video feed
+        - User presses SPACE to capture and upload frames
+        - Press ESC to quit
+        - No AI inference or SMS alerts
+
+        **Automatic Mode (manual_mode=0)**:
+        - Continuously captures frames from camera
+        - Runs Azure Custom Vision inference on each frame
+        - Detects boxes with configurable probability threshold (default: 0.5)
+        - Uses perceptual hashing to prevent duplicate alerts
+        - Draws bounding boxes on detected objects
+        - Uploads images to Azure Blob Storage
+        - Sends SMS alerts via Twilio with image URL
+        - Waits time_delay seconds between captures
+
+        The loop continues until:
+        - ESC key pressed (manual mode)
+        - Camera disconnects
+        - Error occurs
+
+        Raises:
+            Exception: If camera source is invalid or connection fails
+        """
         print("Starting video capture and inference...")
         if self.source is not None:
             if self.source == 'usb':
@@ -166,63 +262,156 @@ class VideoCaptureToBlob:
 
 
     def send_sms(self):
+        """
+        Send SMS alert with image URL via Twilio.
+
+        Finds the most recently uploaded image (excluding '_without_overlay' versions),
+        generates a Shared Access Signature (SAS) URL with 1-year expiry, and sends
+        an SMS containing the image URL to the configured phone number.
+
+        The SMS body format: "{TWILIO_SMS_BODY} {sas_url}"
+        Example: "A Box is detected at your door! View the image here: https://..."
+
+        SAS URL expiry: 8760 hours (365 days)
+
+        Requires:
+            - ACCOUNT_NAME: Azure Storage account name
+            - STORAGE_ACCOUNT_KEY: Azure Storage account key
+            - PHONE_NUMBER: Twilio phone number (sender)
+            - TO_PHONE_NUMBER: Recipient phone number
+            - SMS_BODY: Message body prefix
+            - client: Initialized Twilio client (global)
+        """
         blob_list = []
 
+        # Get all blobs except the ones without overlay (original images)
         for blob in self.container_client.list_blobs():
             if 'without' in blob.name:
                 continue
-            blob_list.append(blob)  
+            blob_list.append(blob)
 
-
+        # Get the most recent blob (highest creation time)
         sorted_list = sorted(blob_list, key=lambda e: e.creation_time, reverse=True)
-        sas_i = generate_blob_sas(
-                account_name= ACCOUNT_NAME,
-                container_name= self.container_name,
-                blob_name= sorted_list[0].name,
-                account_key= STORAGE_ACCOUNT_KEY,
-                permission= BlobSasPermissions(read=True),
-                expiry= datetime.utcnow() + timedelta(hours=8760)
-                )
-        
-        sas_url = 'https://' + ACCOUNT_NAME +'.blob.core.windows.net/' + self.container_name + '/' + sorted_list[0].name + '?' + sas_i
 
+        # Generate SAS URL with 1-year expiry for secure image access
+        sas_i = generate_blob_sas(
+                account_name=ACCOUNT_NAME,
+                container_name=self.container_name,
+                blob_name=sorted_list[0].name,
+                account_key=STORAGE_ACCOUNT_KEY,
+                permission=BlobSasPermissions(read=True),
+                expiry=datetime.utcnow() + timedelta(hours=8760)  # 1 year expiry
+                )
+
+        sas_url = 'https://' + ACCOUNT_NAME + '.blob.core.windows.net/' + self.container_name + '/' + sorted_list[0].name + '?' + sas_i
+
+        # Send SMS via Twilio
         message = client.messages.create(
             body=f'{SMS_BODY} {sas_url}',
-            from_= PHONE_NUMBER,
+            from_=PHONE_NUMBER,
             to=TO_PHONE_NUMBER
         )
 
        
 
     def upload_frame(self, frame, i, sufix=''):
-        print("frame capture function returned :: " +  str(frame is not None) + " storing to container :: " + self.container_name)
-        image_jpg = cv2.imencode('.jpg',frame)[1].tobytes()
-        blob_name= 'image' + str(i) + sufix +'.jpg' if sufix else 'image' + str(i) +'.jpg'
+        """
+        Upload image frame to Azure Blob Storage.
+
+        Encodes the frame as JPEG and uploads it to the current blob container.
+        Supports optional filename suffix for storing multiple versions
+        (e.g., original without overlay, processed with bounding boxes).
+
+        Args:
+            frame (numpy.ndarray): OpenCV image frame (BGR format)
+            i (int): Frame/image sequence number
+            sufix (str, optional): Filename suffix (e.g., '_without_overlay').
+                                   Defaults to empty string.
+
+        Blob naming format:
+            - With suffix: 'image{i}{sufix}.jpg' (e.g., 'image1_without_overlay.jpg')
+            - Without suffix: 'image{i}.jpg' (e.g., 'image1.jpg')
+        """
+        print("frame capture function returned :: " + str(frame is not None) + " storing to container :: " + self.container_name)
+
+        # Encode frame as JPEG bytes
+        image_jpg = cv2.imencode('.jpg', frame)[1].tobytes()
+
+        # Generate blob name with optional suffix
+        blob_name = 'image' + str(i) + sufix + '.jpg' if sufix else 'image' + str(i) + '.jpg'
+
+        # Upload to Azure Blob Storage
         blob_client = self.container_client.get_blob_client(blob_name)
         blob_client.upload_blob(image_jpg, blob_type=BlobType.BlockBlob)
+
         print("Total files stored :: " + str(i))
 
 
     def save_to_filesystem(self, frame):
-        """Stores frame as jpg locally for debugging/backup purposes"""
+        """
+        Save image frame to local filesystem for debugging and backup.
+
+        Stores the frame as a JPEG file in the 'test/' directory with timestamp
+        as filename. Useful for offline analysis and debugging.
+
+        Args:
+            frame (numpy.ndarray): OpenCV image frame (BGR format)
+
+        File naming format: 'YYYY-MM-DD HH-MM-SS.jpg'
+        Example: '2025-11-07 14-30-25.jpg'
+
+        Location: ./test/ (relative to script directory)
+        """
         current_time = time.strftime("%Y-%m-%d %H-%M-%S")
         local_image_location = os.path.join(os.path.join(os.path.dirname(__file__), "test/"))
         cv2.imwrite(f"{local_image_location}/{current_time}.jpg", frame)
 
 
-    def inference (self, frame):
-       # Get the project by project_id
-       try:
-           iterations = trainer.get_iterations(PROJECT_ID)
-           published_iteration = next(iteration for iteration in iterations if iteration.publish_name)
-           publish_iteration_name = published_iteration.publish_name
-       except StopIteration:
-           print("No published iteration found. Please publish an iteration in the Custom Vision portal.")
-           exit(1)
+    def inference(self, frame):
+        """
+        Run Azure Custom Vision object detection inference on a frame.
 
-       image_jpg = cv2.imencode('.jpg',frame)[1].tobytes()
-       results = predictor.detect_image(PROJECT_ID, publish_iteration_name, image_jpg)
-       return results
+        Encodes the frame as JPEG and sends it to Azure Custom Vision for
+        object detection. Uses the published iteration of the trained model
+        to detect boxes and other objects with bounding box coordinates
+        and confidence scores.
+
+        Args:
+            frame (numpy.ndarray): OpenCV image frame (BGR format)
+
+        Returns:
+            ImagePrediction: Azure Custom Vision prediction results containing:
+                - predictions (list): List of detected objects, each with:
+                    - tag_name (str): Object class (e.g., 'Box')
+                    - probability (float): Confidence score (0.0-1.0)
+                    - bounding_box (BoundingBox): Normalized coordinates
+                        - left (float): X coordinate (0.0-1.0)
+                        - top (float): Y coordinate (0.0-1.0)
+                        - width (float): Box width (0.0-1.0)
+                        - height (float): Box height (0.0-1.0)
+
+        Raises:
+            StopIteration: If no published model iteration found in Azure.
+                          User must publish a trained iteration in the Custom Vision portal.
+
+        Requires:
+            - trainer: Global CustomVisionTrainingClient instance
+            - predictor: Global CustomVisionPredictionClient instance
+            - PROJECT_ID: Azure Custom Vision project ID (from environment)
+        """
+        # Get the published iteration from Azure Custom Vision
+        try:
+            iterations = trainer.get_iterations(PROJECT_ID)
+            published_iteration = next(iteration for iteration in iterations if iteration.publish_name)
+            publish_iteration_name = published_iteration.publish_name
+        except StopIteration:
+            print("No published iteration found. Please publish an iteration in the Custom Vision portal.")
+            exit(1)
+
+        # Encode frame as JPEG and run inference
+        image_jpg = cv2.imencode('.jpg', frame)[1].tobytes()
+        results = predictor.detect_image(PROJECT_ID, publish_iteration_name, image_jpg)
+        return results
 
 if __name__ == "__main__":
     load_dotenv()
