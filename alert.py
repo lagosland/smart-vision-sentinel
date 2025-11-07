@@ -1,3 +1,10 @@
+"""
+SMS Alert Module
+================
+Handles SMS notifications using Twilio API.
+Used by the main box detection system to send alerts with image URLs.
+"""
+
 import os
 from dotenv import load_dotenv
 from twilio.rest import Client

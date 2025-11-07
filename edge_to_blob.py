@@ -1,3 +1,24 @@
+"""
+Edge AI Box Detection System
+=============================
+Real-time package detection using Azure Custom Vision deployed on edge devices.
+
+This script captures video from an RTSP/USB camera, runs AI inference locally,
+detects packages/boxes on a doorstep, and sends SMS alerts via Twilio when
+a box is detected. Images are stored in Azure Blob Storage for archival.
+
+Features:
+- Real-time object detection using Azure Custom Vision
+- Perceptual hashing to prevent duplicate alerts
+- SMS notifications with image URLs
+- Configurable detection thresholds
+- Manual or automatic capture modes
+- Edge deployment ready (tested on NVIDIA Jetson Nano)
+
+Author: Original project from 2+ years ago
+License: MIT
+"""
+
 import cv2
 from imagehash import phash
 from PIL import Image
@@ -7,7 +28,6 @@ from datetime import datetime, timedelta
 from azure.storage.blob import BlobServiceClient, PublicAccess, BlobType, generate_blob_sas, BlobSasPermissions
 from azure.storage.queue import QueueServiceClient
 from dotenv import load_dotenv
-import os
 import uuid
 from azure.cognitiveservices.vision.customvision.prediction import CustomVisionPredictionClient
 from azure.cognitiveservices.vision.customvision.training import CustomVisionTrainingClient
@@ -108,16 +128,16 @@ class VideoCaptureToBlob:
 
                             self.upload_frame(frame, i, '_without_overlay')
 
-                            #Storing bounding_box coordinates as x an y axis
+                            # Storing bounding_box coordinates as x and y axis
                             x = int(prediction.bounding_box.left * frame.shape[0])
                             y = int(prediction.bounding_box.top * frame.shape[1])
 
                             width = x + int(prediction.bounding_box.width * frame.shape[0])
                             height = y + int(prediction.bounding_box.height * frame.shape[1])
 
-                            #Adding bounding_box to the frame
+                            # Adding bounding_box to the frame
                             frame = cv2.rectangle(frame, (x, y), (width, height), (0, 0, 255), 2)
-                            #Adding tag_name that we got from pridiction in the bounding_box
+                            # Adding tag_name that we got from prediction in the bounding_box
                             frame = cv2.putText(frame, prediction.tag_name, (x + 5, y + 20), cv2.FONT_HERSHEY_SIMPLEX, 0.6, (0,0,255), 1, cv2.LINE_AA, False)
                         
                             print("\t" + prediction.tag_name + ": {0:.2f}% bbox.left = {1:.2f}, bbox.top = {2:.2f}, bbox.width = {3:.2f}, bbox.height = {4:.2f}".format(prediction.probability * 100, prediction.bounding_box.left, prediction.bounding_box.top, prediction.bounding_box.width, prediction.bounding_box.height))
@@ -182,7 +202,7 @@ class VideoCaptureToBlob:
 
 
     def save_to_filesystem(self, frame):
-        #Stores frame as jpg locally
+        """Stores frame as jpg locally for debugging/backup purposes"""
         current_time = time.strftime("%Y-%m-%d %H-%M-%S")
         local_image_location = os.path.join(os.path.join(os.path.dirname(__file__), "test/"))
         cv2.imwrite(f"{local_image_location}/{current_time}.jpg", frame)
