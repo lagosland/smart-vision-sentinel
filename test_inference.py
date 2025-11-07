@@ -71,9 +71,9 @@ class CustomVisionClient:
 if __name__ == "__main__":
     load_dotenv()
     ENDPOINT = os.getenv('ENDPOINT')
-    prediction_key = os.getenv('prediction_key')
-    training_key = os.getenv('training_key')
-    project_id = os.getenv('project_id')
+    prediction_key = os.getenv('PREDICTION_KEY')
+    training_key = os.getenv('TRAINING_KEY')
+    project_id = os.getenv('PROJECT_ID')
 
     base_image_location = os.path.join(os.path.dirname(__file__), "Images")
     image_path = os.path.join(base_image_location, "test", "box detector test 1.jpg")

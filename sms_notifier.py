@@ -38,11 +38,11 @@ class SMSClient:
 if __name__ == "__main__":
     load_dotenv()
 
-    account_sid = os.getenv('account_sid')
-    auth_token = os.getenv('auth_token')
-    body = os.getenv('body')
-    from_ = os.getenv('from_')
-    to = os.getenv('to')
+    account_sid = os.getenv('TWILIO_ACCOUNT_SID')
+    auth_token = os.getenv('TWILIO_AUTH_TOKEN')
+    body = os.getenv('TWILIO_SMS_BODY')
+    from_ = os.getenv('TWILIO_PHONE_NUMBER')
+    to = os.getenv('TO_PHONE_NUMBER')
 
     if not all([account_sid, auth_token, body, from_, to]):
         print("Please ensure all environment variables are set.")

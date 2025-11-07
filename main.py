@@ -226,10 +226,32 @@ class VideoCaptureToBlob:
 
 if __name__ == "__main__":
     load_dotenv()
-    CONNECTION_STRING = os.getenv('CONNECTION_STRING').strip()
+
+    # Load and validate required environment variables
+    CONNECTION_STRING = os.getenv('CONNECTION_STRING')
+    if not CONNECTION_STRING:
+        print("ERROR: CONNECTION_STRING environment variable is not set. Please check your .env file.")
+        exit(1)
+    CONNECTION_STRING = CONNECTION_STRING.strip()
+
     SOURCE = os.getenv('SOURCE')
-    TIME_DELAY = int(os.getenv('TIME_DELAY'))
-    MANUAL_MODE = int(os.getenv('MANUAL_MODE'))
+    if not SOURCE:
+        print("ERROR: SOURCE environment variable is not set. Please check your .env file.")
+        exit(1)
+
+    TIME_DELAY = os.getenv('TIME_DELAY', '10')
+    try:
+        TIME_DELAY = int(TIME_DELAY)
+    except ValueError:
+        print(f"ERROR: TIME_DELAY must be a number. Got: {TIME_DELAY}")
+        exit(1)
+
+    MANUAL_MODE = os.getenv('MANUAL_MODE', '0')
+    try:
+        MANUAL_MODE = int(MANUAL_MODE)
+    except ValueError:
+        print(f"ERROR: MANUAL_MODE must be 0 or 1. Got: {MANUAL_MODE}")
+        exit(1)
     ACCOUNT_SID = os.getenv('TWILIO_ACCOUNT_SID')
     AUTH_TOKEN = os.getenv('TWILIO_AUTH_TOKEN')
     PHONE_NUMBER = os.getenv('TWILIO_PHONE_NUMBER')
@@ -240,8 +262,8 @@ if __name__ == "__main__":
     TRAINING_KEY = os.getenv('TRAINING_KEY')
     PROJECT_ID = os.getenv('PROJECT_ID')
     ENDPOINT = "https://southcentralus.api.cognitive.microsoft.com"
-    ACCOUNT_NAME = os.environ['ACCOUNT_NAME']
-    STORAGE_ACCOUNT_KEY = os.environ['STORAGE_ACCOUNT_KEY']
+    ACCOUNT_NAME = os.getenv('ACCOUNT_NAME')
+    STORAGE_ACCOUNT_KEY = os.getenv('STORAGE_ACCOUNT_KEY')
 
     prediction_credentials = ApiKeyCredentials(in_headers={"Prediction-key": PREDICTION_KEY})
     predictor = CustomVisionPredictionClient(ENDPOINT, prediction_credentials)
