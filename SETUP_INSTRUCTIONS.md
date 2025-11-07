@@ -114,29 +114,29 @@ Open `CREDENTIALS_BACKUP.txt` and copy each value to the corresponding field in 
 
 #### Azure Custom Vision
 ```bash
-PREDICTION_KEY=REDACTED  # Copy from backup
-TRAINING_KEY=REDACTED    # Copy from backup
-PROJECT_ID=REDACTED  # Copy from backup
+PREDICTION_KEY=your_prediction_key_here  # Copy from your Azure portal
+TRAINING_KEY=your_training_key_here      # Copy from your Azure portal
+PROJECT_ID=your_project_id_here          # Copy from your Azure portal
 ```
 
 #### Azure Blob Storage
 ```bash
-ACCOUNT_NAME=mlcohort  # Copy from backup
-STORAGE_ACCOUNT_KEY=REDACTED  # Copy from backup
-CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=mlcohort;AccountKey=REDACTED;EndpointSuffix=core.windows.net"  # Copy from backup
+ACCOUNT_NAME=your_account_name           # Copy from your Azure portal
+STORAGE_ACCOUNT_KEY=your_storage_key     # Copy from your Azure portal
+CONNECTION_STRING="DefaultEndpointsProtocol=https;AccountName=YOUR_ACCOUNT;AccountKey=YOUR_KEY;EndpointSuffix=core.windows.net"
 ```
 
 #### Twilio
 ```bash
-TWILIO_ACCOUNT_SID=REDACTED  # Copy from backup
-TWILIO_AUTH_TOKEN=REDACTED    # Copy from backup
-TWILIO_PHONE_NUMBER=REDACTED                     # Copy from backup
-TO_PHONE_NUMBER=REDACTED                         # Copy from backup
+TWILIO_ACCOUNT_SID=your_twilio_account_sid    # Copy from Twilio console
+TWILIO_AUTH_TOKEN=your_twilio_auth_token      # Copy from Twilio console
+TWILIO_PHONE_NUMBER=+1234567890               # Your Twilio phone number
+TO_PHONE_NUMBER=+1234567890                   # Your personal phone number
 ```
 
 #### Camera
 ```bash
-SOURCE=rtsp://lagosland:REDACTED@192.168.68.62/live  # Copy from backup
+SOURCE=rtsp://username:password@camera_ip/live  # Your camera RTSP URL
 ```
 
 ---
