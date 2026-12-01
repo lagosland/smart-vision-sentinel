@@ -14,7 +14,7 @@ This guide explains how to deploy the Smart Vision Sentinel application to Azure
 - Owner or Contributor access to subscription
 
 ### Local Development Machine
-- Python 3.7+ installed
+- Python 3.11+ installed
 - Git installed
 - Text editor (VS Code, PyCharm, etc.)
 - Terminal/Command Prompt access
@@ -263,7 +263,7 @@ python test_inference.py
 
 **Create Dockerfile** (if not exists):
 ```dockerfile
-FROM python:3.9-slim
+FROM python:3.11-slim
 
 WORKDIR /app
 
