@@ -6,7 +6,7 @@ This guide explains how to set up and run the Smart Vision Sentinel application 
 
 ## 📋 Prerequisites
 
-- Python 3.7+
+- Python 3.11+
 - Git
 - Your credentials (see `CREDENTIALS_BACKUP.txt`)
 - Camera (RTSP or USB)

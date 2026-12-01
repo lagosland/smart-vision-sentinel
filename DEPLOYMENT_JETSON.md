@@ -200,11 +200,11 @@ RUN pip3 install --upgrade pip && \
     pip3 install --no-cache-dir \
     azure-cognitiveservices-vision-customvision==3.1.1 \
     azure-common==1.1.28 \
-    azure-core==1.36.0 \
+    azure-core==1.38.0 \
     azure-storage-blob==12.27.1 \
     azure-storage-queue==12.14.1 \
     ImageHash==4.3.2 \
-    Pillow==12.0.0 \
+    Pillow==13.0.0 \
     selenium==4.38.0 \
     beautifulsoup4==4.14.2 \
     requests==2.32.5 \

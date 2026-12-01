@@ -81,7 +81,7 @@ This project showcases a production-ready edge AI monitoring system designed to 
 - **Wireless Card**: Custom hardware installation for WiFi connectivity
 
 #### Software
-- **Python 3.7+**: Core programming language
+- **Python 3.11+**: Core programming language
 - **OpenCV**: Video capture and image processing
 - **ImageHash**: Perceptual hashing for duplicate detection
 - **python-dotenv**: Environment configuration management
