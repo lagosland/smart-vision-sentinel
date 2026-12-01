@@ -207,8 +207,8 @@ RUN pip3 install --upgrade pip && \
     Pillow==13.0.0 \
     selenium==4.38.0 \
     beautifulsoup4==4.14.2 \
-    requests==2.32.5 \
-    python-dotenv==1.1.1 \
+    requests==2.33.0 \
+    python-dotenv==1.2.2 \
     twilio==9.8.5 \
     msrest==0.7.1
 
