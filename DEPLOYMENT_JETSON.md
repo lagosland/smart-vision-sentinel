@@ -105,7 +105,9 @@ ssh nano@JETSON_IP_ADDRESS
 ```bash
 # Check Docker version
 docker --version
-# Should show: Docker version 20.10+
+# Should show: Docker version 20.10.10 or newer.
+# Older versions can't run the Debian 12 base image (threads fail to start).
+# To upgrade: sudo apt-get update && sudo apt-get install --only-upgrade docker.io
 
 # Check if Docker is running
 sudo systemctl status docker
@@ -118,17 +120,12 @@ newgrp docker
 docker run hello-world
 ```
 
-### Verify GPU Access in Docker
+### About GPU Access
 
-```bash
-# Check CUDA version
-nvcc --version
-
-# Test GPU in Docker
-docker run --runtime nvidia --rm nvidia/cuda:10.2-base nvidia-smi
-
-# Should show Jetson Nano GPU info
-```
+Object detection runs in Azure Custom Vision (`predictor.detect_image`), so the
+container doesn't need the Jetson GPU, CUDA, or the NVIDIA container runtime.
+It uses a standard arm64 Python image instead of an L4T image. JetPack 4.6
+ships Python 3.6, which is too old for the pinned dependencies (Pillow 13 needs 3.11+).
 
 ---
 
@@ -161,59 +158,33 @@ scp -r smart-vision-sentinel/ nano@JETSON_IP:~/
 
 ### Step 2: Create Dockerfile for Jetson Nano
 
-The Jetson Nano requires specific CUDA-enabled images. Create `Dockerfile.jetson`:
+Create `Dockerfile.jetson`:
 
 ```dockerfile
-# Use NVIDIA's L4T (Linux for Tegra) base image with CUDA support
-FROM nvcr.io/nvidia/l4t-ml:r32.7.1-py3
+# Standard Python image (runs natively on the Nano's arm64 CPU).
+# No L4T/CUDA base needed: inference runs in Azure Custom Vision.
+# Pinned to Debian 12 (bookworm) so the apt package names below stay valid.
+FROM python:3.11-slim-bookworm
 
 # Set working directory
 WORKDIR /app
 
-# Install system dependencies for OpenCV
-RUN apt-get update && apt-get install -y \
-    python3-pip \
+# System libraries needed by the opencv-python wheel, plus v4l-utils for camera debugging
+RUN apt-get update && apt-get install -y --no-install-recommends \
+    libgl1 \
     libglib2.0-0 \
     libsm6 \
     libxext6 \
-    libxrender-dev \
+    libxrender1 \
     libgomp1 \
-    libgl1-mesa-glx \
-    libgstreamer1.0-0 \
-    gstreamer1.0-plugins-base \
-    gstreamer1.0-plugins-good \
-    gstreamer1.0-plugins-bad \
-    gstreamer1.0-plugins-ugly \
-    gstreamer1.0-libav \
-    gstreamer1.0-tools \
-    libgstreamer-plugins-base1.0-dev \
     v4l-utils \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements file
+# Install Python dependencies from the same pinned list as every other environment
+# (all packages have prebuilt arm64 wheels, so nothing compiles on the Nano)
 COPY requirements.txt .
-
-# Install Python dependencies
-# Note: opencv-python may conflict with L4T's pre-installed OpenCV
-# Use opencv-python-headless or rely on system OpenCV
-RUN pip3 install --upgrade pip && \
-    pip3 install --no-cache-dir \
-    azure-cognitiveservices-vision-customvision==3.1.1 \
-    azure-common==1.1.28 \
-    azure-core==1.38.0 \
-    azure-storage-blob==12.27.1 \
-    azure-storage-queue==12.14.1 \
-    ImageHash==4.3.2 \
-    Pillow==13.0.0 \
-    selenium==4.38.0 \
-    beautifulsoup4==4.14.2 \
-    requests==2.33.0 \
-    python-dotenv==1.2.2 \
-    twilio==9.8.5 \
-    msrest==0.7.1
-
-# Note: OpenCV is pre-installed in L4T base image with CUDA support
-# If needed: pip3 install opencv-python==4.12.0.88
+RUN pip install --no-cache-dir --upgrade pip && \
+    pip install --no-cache-dir -r requirements.txt
 
 # Copy application code
 COPY . .
@@ -225,7 +196,7 @@ RUN mkdir -p test/
 ENV PYTHONUNBUFFERED=1
 
 # Run the application
-CMD ["python3", "main.py"]
+CMD ["python", "main.py"]
 ```
 
 ---
@@ -311,7 +282,6 @@ docker images | grep smart-vision
 # Test run (manual mode for testing)
 # Set MANUAL_MODE=1 in .env first
 docker run --rm -it \
-  --runtime nvidia \
   --network host \
   --device /dev/video0:/dev/video0 \
   --env-file .env \
@@ -329,7 +299,6 @@ docker run --rm -it \
 # Run in detached mode (background)
 docker run -d \
   --name smart-vision-app \
-  --runtime nvidia \
   --restart unless-stopped \
   --network host \
   --device /dev/video0:/dev/video0 \
@@ -360,7 +329,6 @@ services:
   smart-vision-sentinel:
     image: smart-vision-sentinel:jetson
     container_name: smart-vision-app
-    runtime: nvidia
     restart: unless-stopped
     network_mode: host
     devices:
@@ -515,7 +483,7 @@ sudo jetson_clocks --show
 # /usr/bin/jetson_clocks
 ```
 
-### 3. Monitor GPU Usage
+### 3. Monitor System Resources
 
 ```bash
 # Install jtop (jetson-stats)
@@ -525,7 +493,7 @@ sudo -H pip3 install jetson-stats
 sudo jtop
 
 # Monitor while app is running
-# You should see GPU utilization for inference
+# Watch CPU, memory and temperature (inference runs in Azure, so GPU stays idle)
 ```
 
 ### 4. Optimize Docker Image Size
@@ -605,18 +573,16 @@ v4l2-ctl --device=/dev/video0 --all
 docker run ... --device /dev/video0:/dev/video0 ...
 ```
 
-### Issue: CUDA not available in Docker
+### Issue: Container fails with "can't start new thread" or "Operation not permitted"
+
+**Cause**: Docker older than 20.10.10 blocks a system call that the Debian 12 base image uses.
 
 **Solution**:
 ```bash
-# Ensure nvidia runtime is installed
-docker info | grep nvidia
-
-# Check runtime in docker run
-docker run --runtime nvidia ...
-
-# Verify GPU access
-docker exec smart-vision-app python3 -c "import cv2; print(cv2.getBuildInformation())"
+docker --version
+sudo apt-get update
+sudo apt-get install --only-upgrade docker.io
+sudo systemctl restart docker
 ```
 
 ### Issue: Out of memory errors
@@ -664,7 +630,7 @@ sudo systemctl restart docker
 sudo nvpmodel -m 0
 sudo jetson_clocks
 
-# 2. Monitor GPU utilization
+# 2. Monitor CPU and memory
 sudo jtop
 
 # 3. Reduce frame rate (edit main.py)
@@ -752,7 +718,7 @@ sudo apt-get update
 sudo apt-get upgrade
 
 # Update Docker images
-docker pull nvcr.io/nvidia/l4t-ml:r32.7.1-py3
+docker pull python:3.11-slim-bookworm
 
 # Rebuild application
 docker-compose down
@@ -804,7 +770,7 @@ find ~/smart-vision-sentinel/test -name "*.jpg" -mtime +7 -delete
 ## 🎯 Production Checklist
 
 - [ ] JetPack flashed and system updated
-- [ ] Docker installed and GPU access verified
+- [ ] Docker 20.10.10+ installed
 - [ ] Camera connected and tested
 - [ ] Network connectivity configured (WiFi/Ethernet)
 - [ ] `.env` file configured with all credentials
@@ -825,7 +791,6 @@ find ~/smart-vision-sentinel/test -name "*.jpg" -mtime +7 -delete
 
 - [NVIDIA Jetson Nano Developer Kit User Guide](https://developer.nvidia.com/embedded/learn/get-started-jetson-nano-devkit)
 - [JetPack SDK Documentation](https://docs.nvidia.com/jetpack/)
-- [L4T Container Documentation](https://catalog.ngc.nvidia.com/orgs/nvidia/containers/l4t-ml)
 - [Docker on Jetson Platforms](https://github.com/NVIDIA-AI-IOT/jetson-containers)
 - [Jetson Community Forums](https://forums.developer.nvidia.com/c/agx-autonomous-machines/jetson-embedded-systems/)
 
